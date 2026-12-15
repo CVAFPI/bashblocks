@@ -1,249 +1,202 @@
-// Main application state, canvas interaction, and .bshblk archive save/load
+// Application state, Blockly workspace, project archives, and local preferences.
 (() => {
-  const state = {
-    blocks: [],
-    nextId: 1
+  const PREFERENCES_KEY = 'bashblocks.preferences.v1';
+  const DEFAULT_PREFERENCES = {
+    theme: 'dark',
+    pattern: 'dots',
+    accent: '#58a6ff',
+    canvasColor: '#0d1117',
+    gridSize: 24,
+    toolboxWidth: 250,
+    sounds: true,
+    wallpaper: ''
   };
 
   const els = {
-    corePalette: document.getElementById('core-palette'),
-    modPalette: document.getElementById('mod-palette'),
+    workspace: document.getElementById('blockly-workspace'),
     canvas: document.getElementById('canvas'),
+    canvasEmpty: document.getElementById('canvas-empty'),
     outCommand: document.getElementById('out-command'),
     outScript: document.getElementById('out-script'),
     outManifest: document.getElementById('out-manifest'),
     statusMsg: document.getElementById('status-msg'),
     btnSaveBshblk: document.getElementById('btn-save-bshblk'),
+    btnExportSh: document.getElementById('btn-export-sh'),
+    btnSettings: document.getElementById('btn-settings'),
+    settingsDialog: document.getElementById('settings-dialog'),
+    settingsStatus: document.getElementById('settings-status'),
+    settingTheme: document.getElementById('setting-theme'),
+    settingPattern: document.getElementById('setting-pattern'),
+    settingAccent: document.getElementById('setting-accent'),
+    settingCanvasColor: document.getElementById('setting-canvas-color'),
+    settingGridSize: document.getElementById('setting-grid-size'),
+    settingGridSizeOutput: document.getElementById('setting-grid-size-output'),
+    settingSounds: document.getElementById('setting-sounds'),
+    settingWallpaper: document.getElementById('setting-wallpaper'),
+    btnResetSettings: document.getElementById('btn-reset-settings'),
     inputOpenBshblk: document.getElementById('input-open-bshblk'),
     inputImportMod: document.getElementById('input-import-mod'),
-    btnSampleMod: document.getElementById('btn-sample-mod'),
     btnCopyCmd: document.getElementById('btn-copy-cmd'),
     btnDlSh: document.getElementById('btn-dl-sh'),
     btnClear: document.getElementById('btn-clear')
   };
 
+  let preferences = readPreferences();
+
   function setStatus(text) {
     els.statusMsg.textContent = text;
   }
 
-  function addBlock(type, x = 40, y = 40, customData = null) {
-    const def = window.BlocksCore.getBlock(type);
-    if (!def) {
-      setStatus(`Unknown block type: ${type}`);
-      return;
-    }
-    const baseData = typeof def.defaultData === 'function' ? def.defaultData() : {};
-    const block = {
-      id: `blk_${state.nextId++}`,
-      type,
-      x,
-      y,
-      data: { ...baseData, ...(customData || {}) }
-    };
-    state.blocks.push(block);
-    renderCanvas();
-    updateOutputs();
-  }
-
-  function removeBlock(id) {
-    state.blocks = state.blocks.filter((b) => b.id !== id);
-    renderCanvas();
-    updateOutputs();
-  }
-
-  function renderPalettes() {
-    els.corePalette.innerHTML = '';
-    els.modPalette.innerHTML = '';
-
-    const allBlocks = window.BlocksCore.getAllBlocks();
-    const modBlocks = allBlocks.filter((b) => b.isMod);
-    const coreBlocks = allBlocks.filter((b) => !b.isMod);
-
-    coreBlocks.forEach((def, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'palette-item';
-      btn.style.background = def.color;
-      btn.textContent = def.label;
-      btn.addEventListener('click', () => {
-        const offset = (state.blocks.length % 8) * 24;
-        addBlock(def.type, 36 + offset, 36 + idx * 14 + offset);
-      });
-      els.corePalette.appendChild(btn);
-    });
-
-    if (modBlocks.length === 0) {
-      els.modPalette.innerHTML = '<p class="muted">No .bshblkmod loaded yet.</p>';
-    } else {
-      modBlocks.forEach((def) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'palette-item';
-        btn.style.background = def.color;
-        btn.textContent = def.label;
-        btn.addEventListener('click', () => {
-          const offset = (state.blocks.length % 8) * 24;
-          addBlock(def.type, 60 + offset, 60 + offset);
-        });
-        els.modPalette.appendChild(btn);
-      });
-    }
-  }
-
-  function renderCanvas() {
-    els.canvas.innerHTML = '';
-
-    for (const block of state.blocks) {
-      const def = window.BlocksCore.getBlock(block.type) || {
-        label: `Missing: ${block.type}`,
-        color: '#484f58',
-        fields: []
+  function readPreferences() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || '{}');
+      const saved = parsed && typeof parsed === 'object' ? parsed : {};
+      return {
+        ...DEFAULT_PREFERENCES,
+        ...saved,
+        theme: ['dark', 'light', 'midnight'].includes(saved.theme) ? saved.theme : DEFAULT_PREFERENCES.theme,
+        pattern: ['dots', 'grid', 'plain'].includes(saved.pattern) ? saved.pattern : DEFAULT_PREFERENCES.pattern,
+        accent: /^#[0-9a-f]{6}$/i.test(saved.accent || '') ? saved.accent : DEFAULT_PREFERENCES.accent,
+        canvasColor: /^#[0-9a-f]{6}$/i.test(saved.canvasColor || '') ? saved.canvasColor : DEFAULT_PREFERENCES.canvasColor,
+        gridSize: Number.isInteger(saved.gridSize) && saved.gridSize >= 12 && saved.gridSize <= 48
+          ? saved.gridSize
+          : DEFAULT_PREFERENCES.gridSize,
+        toolboxWidth: Number.isInteger(saved.toolboxWidth) && saved.toolboxWidth >= 180 && saved.toolboxWidth <= 420
+          ? saved.toolboxWidth
+          : DEFAULT_PREFERENCES.toolboxWidth,
+        sounds: typeof saved.sounds === 'boolean' ? saved.sounds : DEFAULT_PREFERENCES.sounds,
+        wallpaper: typeof saved.wallpaper === 'string' && saved.wallpaper.startsWith('data:image/')
+          ? saved.wallpaper
+          : ''
       };
-
-      const node = document.createElement('div');
-      node.className = 'block-node';
-      node.style.left = `${block.x}px`;
-      node.style.top = `${block.y}px`;
-      node.style.background = def.color;
-
-      const header = document.createElement('div');
-      header.className = 'block-header';
-
-      const title = document.createElement('span');
-      title.textContent = def.label;
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'block-del';
-      delBtn.textContent = '×';
-      delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        removeBlock(block.id);
-      });
-
-      header.append(title, delBtn);
-      node.appendChild(header);
-
-      const body = document.createElement('div');
-      body.className = 'block-body';
-
-      for (const field of def.fields || []) {
-        const label = document.createElement('label');
-        label.textContent = field.label;
-
-        let input;
-        if (field.type === 'select') {
-          input = document.createElement('select');
-          for (const opt of field.options || []) {
-            const optionEl = document.createElement('option');
-            optionEl.value = opt;
-            optionEl.textContent = opt;
-            if (block.data[field.key] === opt) optionEl.selected = true;
-            input.appendChild(optionEl);
-          }
-          input.addEventListener('change', (e) => {
-            block.data[field.key] = e.target.value;
-            updateOutputs();
-          });
-        } else {
-          input = document.createElement('input');
-          input.type = 'text';
-          input.placeholder = field.placeholder || '';
-          input.value = block.data[field.key] ?? '';
-          input.addEventListener('input', (e) => {
-            block.data[field.key] = e.target.value;
-            updateOutputs();
-          });
-        }
-
-        label.appendChild(input);
-        body.appendChild(label);
-      }
-
-      node.appendChild(body);
-      attachDrag(node, header, block);
-      els.canvas.appendChild(node);
+    } catch (error) {
+      setStatus(`Settings could not be loaded: ${error.message}`);
+      return { ...DEFAULT_PREFERENCES };
     }
   }
 
-  function attachDrag(node, handle, block) {
-    handle.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      const startX = e.clientX;
-      const startY = e.clientY;
-      const origX = block.x;
-      const origY = block.y;
+  function writePreferences(next) {
+    try {
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(next));
+    } catch (error) {
+      els.settingsStatus.textContent = `Could not save settings in this browser: ${error.message}`;
+      setStatus('Settings were not saved');
+      return false;
+    }
+    preferences = next;
+    els.settingsStatus.textContent = 'Settings saved on this device.';
+    return true;
+  }
 
-      function onMove(moveEvent) {
-        block.x = Math.max(0, origX + (moveEvent.clientX - startX));
-        block.y = Math.max(0, origY + (moveEvent.clientY - startY));
-        node.style.left = `${block.x}px`;
-        node.style.top = `${block.y}px`;
-      }
+  function updateWorkspaceEmptyState() {
+    els.canvasEmpty.hidden = window.BashBlockly.workspace.getAllBlocks(false).length > 0;
+  }
 
-      function onUp() {
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('mouseup', onUp);
-        updateOutputs();
-      }
+  function updateOutputs() {
+    const generated = window.BashBlockly.generateScript();
+    els.outCommand.textContent = generated.command || 'No command yet';
+    els.outScript.textContent = generated.script;
+    els.outManifest.textContent = JSON.stringify(buildManifestObject(), null, 2);
+    updateWorkspaceEmptyState();
+  }
 
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
+  function attachWorkspaceListener() {
+    window.BashBlockly.workspace.addChangeListener((event) => {
+      if (event.isUiEvent) return;
+      updateOutputs();
     });
-  }
-
-  function getUsedModFiles() {
-    const used = new Set();
-    for (const block of state.blocks) {
-      const def = window.BlocksCore.getBlock(block.type);
-      if (def && def.isMod && def.modFile) {
-        used.add(def.modFile);
-      }
-    }
-    return Array.from(used);
   }
 
   function buildManifestObject() {
     return {
       format: 'bash-blocks-project',
-      version: 1,
-      usedMods: getUsedModFiles(),
-      blocks: state.blocks.map((b) => ({
-        id: b.id,
-        type: b.type,
-        x: b.x,
-        y: b.y,
-        data: b.data
-      }))
+      version: 2,
+      usedMods: window.BashBlockly.getUsedModFiles(),
+      workspaceState: Blockly.serialization.workspaces.save(window.BashBlockly.workspace)
     };
   }
 
-  function updateOutputs() {
-    const compiled = window.BlocksCore.compileOutput(state.blocks);
-    els.outCommand.textContent = compiled.command || '(empty)';
-    els.outScript.textContent = compiled.script;
-    els.outManifest.textContent = JSON.stringify(buildManifestObject(), null, 2);
+  function syncSettingsForm() {
+    els.settingTheme.value = preferences.theme;
+    els.settingPattern.value = preferences.pattern;
+    els.settingAccent.value = preferences.accent;
+    els.settingCanvasColor.value = preferences.canvasColor;
+    els.settingGridSize.value = String(preferences.gridSize);
+    els.settingGridSizeOutput.value = `${preferences.gridSize} px`;
+    els.settingGridSizeOutput.textContent = `${preferences.gridSize} px`;
+    els.settingSounds.value = String(preferences.sounds);
+  }
+
+  function applyPreferences() {
+    document.body.dataset.theme = preferences.theme;
+    document.documentElement.style.setProperty('--accent', preferences.accent);
+    document.documentElement.style.setProperty('--accent-strong', preferences.accent);
+    els.workspace.style.backgroundColor = preferences.canvasColor;
+    const spacing = preferences.gridSize;
+    const gridColor = preferences.theme === 'light' ? 'rgba(80, 90, 105, .2)' : 'rgba(139, 148, 158, .2)';
+    const patterns = {
+      dots: `radial-gradient(${gridColor} 1px, transparent 1px)`,
+      grid: `linear-gradient(${gridColor} 1px, transparent 1px), linear-gradient(90deg, ${gridColor} 1px, transparent 1px)`,
+      plain: 'none'
+    };
+    const layers = [];
+    if (preferences.wallpaper) {
+      const shade = preferences.theme === 'light'
+        ? 'rgba(246, 248, 250, .32)'
+        : 'rgba(13, 17, 23, .42)';
+      layers.push(`linear-gradient(${shade}, ${shade})`);
+      layers.push(`url("${preferences.wallpaper}")`);
+    }
+    if (preferences.pattern !== 'plain') layers.unshift(patterns[preferences.pattern]);
+    els.workspace.style.backgroundImage = layers.length ? layers.join(', ') : 'none';
+    els.workspace.style.backgroundSize = [
+      ...(preferences.pattern === 'dots' ? [`${spacing}px ${spacing}px`] : preferences.pattern === 'grid' ? [`${spacing}px ${spacing}px`, `${spacing}px ${spacing}px`] : []),
+      ...(preferences.wallpaper ? ['cover', 'cover'] : [])
+    ].join(', ') || 'auto';
+    els.workspace.style.backgroundPosition = 'center';
+  }
+
+  function saveSettingsFromForm() {
+    const next = {
+      ...preferences,
+      theme: els.settingTheme.value,
+      pattern: els.settingPattern.value,
+      accent: els.settingAccent.value,
+      canvasColor: els.settingCanvasColor.value,
+      gridSize: Number(els.settingGridSize.value),
+      sounds: els.settingSounds.value === 'true'
+    };
+    if (!writePreferences(next)) return;
+    const workspaceOptions = window.BashBlockly.workspaceOptions;
+    if (workspaceOptions.gridSize !== next.gridSize || workspaceOptions.sounds !== next.sounds) {
+      window.BashBlockly.reconfigure({
+        gridSize: next.gridSize,
+        sounds: next.sounds,
+        toolboxWidth: next.toolboxWidth
+      });
+      attachWorkspaceListener();
+    }
+    applyPreferences();
+    updateOutputs();
   }
 
   function triggerDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function saveBshblk() {
     const manifest = buildManifestObject();
-    const entries = [
-      {
-        path: 'manifest.json',
-        data: JSON.stringify(manifest, null, 2)
-      }
-    ];
+    const entries = [{
+      path: 'manifest.json',
+      data: JSON.stringify(manifest, null, 2)
+    }];
 
     for (const modFile of manifest.usedMods) {
       const modMeta = window.ModLoader.getLoadedMod(modFile);
@@ -255,109 +208,172 @@
       }
     }
 
-    const zipBlob = window.ZipCodec.createZip(entries);
-    triggerDownload(zipBlob, 'project.bshblk');
-    setStatus(`Saved project.bshblk (${manifest.usedMods.length} used mod(s) in importsmods/)`);
+    triggerDownload(window.ZipCodec.createZip(entries), 'project.bshblk');
+    setStatus(`Saved project.bshblk (${manifest.usedMods.length} used mod(s))`);
   }
 
   async function openBshblk(file) {
     const entries = await window.ZipCodec.readZip(file);
     const manifestBytes = entries.get('manifest.json');
-    if (!manifestBytes) {
-      throw new Error('Archive is missing manifest.json.');
-    }
+    if (!manifestBytes) throw new Error('Archive is missing manifest.json.');
 
-    // First load any .bshblkmod files inside importsmods/
     for (const [path, bytes] of entries.entries()) {
       if (path.startsWith('importsmods/') && !path.endsWith('/')) {
         const modName = path.slice('importsmods/'.length);
         await window.ModLoader.loadModFromBytes(modName, bytes);
       }
     }
-
-    renderPalettes();
+    window.BashBlockly.refreshToolbox();
 
     const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
-    state.blocks = Array.isArray(manifest.blocks)
-      ? manifest.blocks.map((b, i) => ({
-          id: b.id || `blk_${i + 1}`,
-          type: b.type,
-          x: Number(b.x) || 40,
-          y: Number(b.y) || 40,
-          data: b.data || {}
-        }))
-      : [];
-
-    state.nextId = state.blocks.length + 1;
-    renderCanvas();
+    if (manifest.workspaceState) {
+      window.BashBlockly.workspace.clear();
+      Blockly.serialization.workspaces.load(manifest.workspaceState, window.BashBlockly.workspace);
+    } else if (Array.isArray(manifest.blocks)) {
+      window.BashBlockly.loadLegacyBlocks(manifest.blocks);
+    } else {
+      throw new Error('Project manifest does not contain a workspace.');
+    }
     updateOutputs();
     setStatus(`Loaded ${file.name}`);
   }
 
-  // Event listeners
-  els.btnSaveBshblk.addEventListener('click', () => {
-    saveBshblk().catch((err) => setStatus(`Save failed: ${err.message}`));
+  function updateWallpaper(file) {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      els.settingsStatus.textContent = 'Choose a PNG, JPEG, WebP, or GIF image for wallpaper.';
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      els.settingsStatus.textContent = 'Wallpaper must be 1.5 MB or smaller.';
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener('load', () => {
+      const next = { ...preferences, wallpaper: String(reader.result || '') };
+      if (writePreferences(next)) {
+        applyPreferences();
+        els.settingsStatus.textContent = 'Wallpaper saved on this device.';
+      }
+      els.settingWallpaper.value = '';
+    });
+    reader.addEventListener('error', () => {
+      els.settingsStatus.textContent = 'Could not read the selected wallpaper.';
+      els.settingWallpaper.value = '';
+    });
+    reader.readAsDataURL(file);
+  }
+
+  els.btnSettings.addEventListener('click', () => {
+    syncSettingsForm();
+    els.settingsStatus.textContent = '';
+    els.settingsDialog.showModal();
   });
 
-  els.inputOpenBshblk.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
+  for (const setting of [
+    els.settingTheme,
+    els.settingPattern,
+    els.settingAccent,
+    els.settingCanvasColor,
+    els.settingGridSize,
+    els.settingSounds
+  ]) {
+    setting.addEventListener(setting === els.settingGridSize ? 'input' : 'change', () => {
+      if (setting === els.settingGridSize) {
+        els.settingGridSizeOutput.value = `${setting.value} px`;
+        els.settingGridSizeOutput.textContent = `${setting.value} px`;
+      }
+      if (setting !== els.settingGridSize) saveSettingsFromForm();
+    });
+    if (setting === els.settingGridSize) setting.addEventListener('change', saveSettingsFromForm);
+  }
+
+  els.settingWallpaper.addEventListener('change', (event) => updateWallpaper(event.target.files?.[0]));
+  els.btnResetSettings.addEventListener('click', () => {
+    const next = { ...DEFAULT_PREFERENCES };
+    if (writePreferences(next)) {
+      syncSettingsForm();
+      applyPreferences();
+      window.BashBlockly.reconfigure({
+        gridSize: next.gridSize,
+        sounds: next.sounds,
+        toolboxWidth: next.toolboxWidth
+      });
+      attachWorkspaceListener();
+      updateOutputs();
+    }
+  });
+
+  els.btnSaveBshblk.addEventListener('click', () => {
+    saveBshblk().catch((error) => setStatus(`Save failed: ${error.message}`));
+  });
+
+  els.inputOpenBshblk.addEventListener('change', async (event) => {
+    const file = event.target.files?.[0];
     if (!file) return;
     try {
       await openBshblk(file);
-    } catch (err) {
-      setStatus(`Open failed: ${err.message}`);
+    } catch (error) {
+      setStatus(`Open failed: ${error.message}`);
     }
-    e.target.value = '';
+    event.target.value = '';
   });
 
-  els.inputImportMod.addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []);
-    for (const file of files) {
+  els.inputImportMod.addEventListener('change', async (event) => {
+    for (const file of Array.from(event.target.files || [])) {
       try {
         const mod = await window.ModLoader.loadModFile(file);
-        renderPalettes();
-        updateOutputs();
+        window.BashBlockly.refreshToolbox();
         setStatus(`Imported mod: ${mod.filename}`);
-      } catch (err) {
-        setStatus(`Mod import failed: ${err.message}`);
+      } catch (error) {
+        setStatus(`Mod import failed: ${error.message}`);
       }
     }
-    e.target.value = '';
-  });
-
-  els.btnSampleMod.addEventListener('click', () => {
-    const blob = window.ModLoader.createSampleModBlob();
-    triggerDownload(blob, 'echo_quote.bshblkmod');
-    setStatus('Downloaded sample echo_quote.bshblkmod');
+    event.target.value = '';
   });
 
   els.btnCopyCmd.addEventListener('click', async () => {
     const text = els.outCommand.textContent;
-    if (!text) return;
-    await navigator.clipboard.writeText(text);
-    setStatus('Copied command to clipboard');
+    if (!text || text === 'No command yet') return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('Copied command to clipboard');
+    } catch (error) {
+      setStatus(`Copy failed: ${error.message}`);
+    }
   });
 
+  els.btnExportSh.addEventListener('click', () => {
+    triggerDownload(new Blob([els.outScript.textContent], { type: 'text/x-sh' }), 'script.sh');
+    setStatus('Downloaded script.sh');
+  });
   els.btnDlSh.addEventListener('click', () => {
-    const blob = new Blob([els.outScript.textContent], { type: 'text/x-sh' });
-    triggerDownload(blob, 'script.sh');
+    triggerDownload(new Blob([els.outScript.textContent], { type: 'text/x-sh' }), 'script.sh');
     setStatus('Downloaded script.sh');
   });
 
   els.btnClear.addEventListener('click', () => {
-    state.blocks = [];
-    renderCanvas();
+    window.BashBlockly.workspace.clear();
     updateOutputs();
-    setStatus('Canvas cleared');
+    setStatus('Workspace cleared');
   });
 
-  // Initial seed blocks
-  renderPalettes();
-  addBlock('command', 30, 30, { cmd: 'mv' });
-  addBlock('directory', 250, 30, { path: '/song' });
-  addBlock('glob', 470, 30, { pattern: '*.mp3' });
-  addBlock('directory', 690, 30, { path: '/favorites' });
-  addBlock('and_then', 30, 150, {});
-  addBlock('command', 250, 150, { cmd: 'echo' });
-  setStatus('Ready');
+  try {
+    window.BashBlockly.setToolboxResizeHandler((width) => {
+      const next = { ...preferences, toolboxWidth: width };
+      if (writePreferences(next)) setStatus(`Toolbox width saved (${width}px)`);
+    });
+    window.BashBlockly.init(els.workspace, preferences);
+    applyPreferences();
+    syncSettingsForm();
+    attachWorkspaceListener();
+    updateOutputs();
+    if (els.statusMsg.textContent.startsWith('Settings could not be loaded:')) return;
+    setStatus('Ready');
+  } catch (error) {
+    setStatus(`Workspace failed to start: ${error.message}`);
+    els.canvasEmpty.hidden = false;
+    els.canvasEmpty.querySelector('strong').textContent = 'Workspace unavailable';
+    els.canvasEmpty.querySelector('p').textContent = 'Reload when Blockly is available.';
+  }
 })();

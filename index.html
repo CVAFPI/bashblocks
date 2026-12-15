@@ -8,40 +8,43 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Bash Blocks</h1>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <div>
+        <h1>Bash Blocks</h1>
+        <p>Visual Bash builder</p>
+      </div>
+    </div>
     <div class="actions">
-      <button id="btn-export-sh" type="button">Copy / Download .sh</button>
-      <button id="btn-save-bshblk" type="button" class="primary">Save .bshblk</button>
+      <button id="btn-export-sh" type="button">Export .sh</button>
+      <button id="btn-save-bshblk" type="button" class="primary">Save project</button>
+      <button id="btn-settings" type="button" aria-haspopup="dialog">Settings</button>
       <label class="file-btn">
-        Open .bshblk
+        Open
         <input id="input-open-bshblk" type="file" accept=".bshblk,.zip" hidden />
       </label>
       <label class="file-btn">
-        Import .bshblkmod
+        Import mod
         <input id="input-import-mod" type="file" accept=".bshblkmod,.zip" multiple hidden />
       </label>
-      <button id="btn-sample-mod" type="button">Download Sample .bshblkmod</button>
       <button id="btn-clear" type="button" class="danger">Clear</button>
     </div>
   </header>
 
   <main class="workspace-grid">
-    <aside class="palette">
-      <h2>Core Blocks</h2>
-      <div id="core-palette" class="palette-list"></div>
-
-      <h2>Imported Mod Blocks</h2>
-      <div id="mod-palette" class="palette-list">
-        <p class="muted">No .bshblkmod loaded yet.</p>
-      </div>
-    </aside>
-
     <section class="canvas-pane">
       <div class="canvas-header">
-        <span>Canvas (drag blocks to position; order top-to-bottom / left-to-right builds output)</span>
+        <span>Workspace <span class="canvas-hint">Drag blocks together to build a command</span></span>
         <span id="status-msg" class="status">Ready</span>
       </div>
-      <div id="canvas" class="canvas" aria-label="Block canvas"></div>
+      <div id="canvas" class="canvas" aria-label="Bash block workspace">
+        <div id="blockly-workspace" class="blockly-workspace"></div>
+        <div id="canvas-empty" class="canvas-empty">
+          <span class="empty-icon" aria-hidden="true">+</span>
+          <strong>Start building</strong>
+          <p>Open the toolbox and drag a block onto the workspace.</p>
+        </div>
+      </div>
     </section>
 
     <aside class="output-pane">
@@ -68,9 +71,72 @@
     </aside>
   </main>
 
+  <dialog id="settings-dialog" class="settings-dialog">
+    <form method="dialog" class="settings-form">
+      <header class="settings-heading">
+        <div>
+          <p class="eyebrow">PERSONALIZE YOUR WORKSPACE</p>
+          <h2>Settings</h2>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close settings">×</button>
+      </header>
+      <div class="settings-grid">
+        <label>
+          Appearance
+          <select id="setting-theme">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="midnight">Midnight</option>
+          </select>
+        </label>
+        <label>
+          Canvas pattern
+          <select id="setting-pattern">
+            <option value="dots">Dots</option>
+            <option value="grid">Grid</option>
+            <option value="plain">Plain</option>
+          </select>
+        </label>
+        <label>
+          Accent color
+          <input id="setting-accent" type="color" value="#58a6ff" />
+        </label>
+        <label>
+          Canvas color
+          <input id="setting-canvas-color" type="color" value="#0d1117" />
+        </label>
+        <label class="range-setting">
+          Grid spacing <output id="setting-grid-size-output" for="setting-grid-size">24 px</output>
+          <input id="setting-grid-size" type="range" min="12" max="48" step="4" value="24" />
+        </label>
+        <label>
+          Block sound
+          <select id="setting-sounds">
+            <option value="true">On</option>
+            <option value="false">Off</option>
+          </select>
+        </label>
+        <label class="wallpaper-setting">
+          Wallpaper image
+          <input id="setting-wallpaper" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+          <span class="setting-hint">Stored only in this browser (up to 1.5 MB).</span>
+        </label>
+      </div>
+      <p id="settings-status" class="settings-status" role="status"></p>
+      <footer class="settings-actions">
+        <button id="btn-reset-settings" type="button">Reset defaults</button>
+        <button class="primary" value="done">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="https://unpkg.com/blockly@11.2.2/blockly.min.js"></script>
+  <script src="https://unpkg.com/blockly@11.2.2/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly@11.2.2/msg/en.js"></script>
   <script src="js/zip-codec.js"></script>
   <script src="js/blocks-core.js"></script>
   <script src="js/mod-loader.js"></script>
+  <script src="js/blockly-adapter.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

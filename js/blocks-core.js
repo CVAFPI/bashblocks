@@ -25,15 +25,20 @@ window.BlocksCore = (() => {
     return trimmed.endsWith('/') ? trimmed : trimmed + '/';
   }
 
+  function isIntegerInRange(raw, max) {
+    const value = String(raw ?? '');
+    return /^\d+$/.test(value) && value.length <= String(max).length && Number(value) <= max;
+  }
+
   // Built-in: Command (text holder for command/verb)
   registerBlock({
     type: 'command',
     label: 'Command',
     color: '#1f6feb',
     isMod: false,
-    defaultData: () => ({ cmd: 'mv' }),
+    defaultData: () => ({ cmd: '' }),
     fields: [
-      { key: 'cmd', label: 'Command', type: 'text', placeholder: 'mv, cp, ls, echo' }
+      { key: 'cmd', label: 'Command', type: 'text', placeholder: 'e.g. ls' }
     ],
     renderText(block) {
       return String(block.data.cmd || '').trim();
@@ -42,32 +47,98 @@ window.BlocksCore = (() => {
 
   // Built-in: Directory (automatically ensures trailing /)
   registerBlock({
+    type: 'text',
+    label: 'Text / Flag',
+    color: '#46566b',
+    isMod: false,
+    defaultData: () => ({ text: '' }),
+    fields: [
+      { key: 'text', label: 'Text or flag', type: 'text', placeholder: 'e.g. -la or hello world' }
+    ],
+    renderText(block) {
+      const value = String(block.data.text || '');
+      return value ? shellQuote(value) : '';
+    }
+  });
+
+  registerBlock({
+    type: 'ipv4',
+    label: 'IPv4 Address',
+    color: '#0e7490',
+    isMod: false,
+    defaultData: () => ({ octet1: '', octet2: '', octet3: '', octet4: '' }),
+    fields: [
+      { key: 'octet1', label: 'Octet 1', type: 'text', placeholder: '0-255' },
+      { key: 'octet2', label: 'Octet 2', type: 'text', placeholder: '0-255' },
+      { key: 'octet3', label: 'Octet 3', type: 'text', placeholder: '0-255' },
+      { key: 'octet4', label: 'Octet 4', type: 'text', placeholder: '0-255' }
+    ],
+    renderText(block) {
+      const octets = [1, 2, 3, 4].map((index) => String(block.data[`octet${index}`] ?? ''));
+      return octets.every((octet) => isIntegerInRange(octet, 255))
+        ? octets.join('.')
+        : '';
+    }
+  });
+
+  registerBlock({
+    type: 'octet',
+    label: 'IPv4 Octet (0-255)',
+    color: '#0e7490',
+    isMod: false,
+    defaultData: () => ({ value: '' }),
+    fields: [
+      { key: 'value', label: 'Number (0-255)', type: 'text', placeholder: 'e.g. 255' }
+    ],
+    renderText(block) {
+      const value = String(block.data.value ?? '');
+      return isIntegerInRange(value, 255) ? value : '';
+    }
+  });
+
+  registerBlock({
+    type: 'port',
+    label: 'Port (0-65535)',
+    color: '#0e7490',
+    isMod: false,
+    defaultData: () => ({ value: '' }),
+    fields: [
+      { key: 'value', label: 'Port number', type: 'text', placeholder: 'e.g. 8080' }
+    ],
+    renderText(block) {
+      const value = String(block.data.value ?? '');
+      return isIntegerInRange(value, 65535) ? value : '';
+    }
+  });
+
+  registerBlock({
     type: 'directory',
     label: 'Directory (/)',
     color: '#238636',
     isMod: false,
-    defaultData: () => ({ path: '/song' }),
+    defaultData: () => ({ path: '' }),
     fields: [
-      { key: 'path', label: 'Folder path', type: 'text', placeholder: '/song or favorites' }
+      { key: 'path', label: 'Folder path', type: 'text', placeholder: 'e.g. /tmp' }
     ],
     renderText(block) {
-      return shellQuote(normalizeDir(block.data.path));
+      const raw = String(block.data.path || '').trim();
+      return raw ? shellQuote(normalizeDir(raw)) : '';
     }
   });
 
-  // Built-in: Any / Glob (*, *.mp3, */)
+  // Built-in: Any / Glob
   registerBlock({
     type: 'glob',
     label: 'Any / Glob (*)',
     color: '#8957e5',
     isMod: false,
-    defaultData: () => ({ pattern: '*.mp3' }),
+    defaultData: () => ({ pattern: '' }),
     fields: [
-      { key: 'pattern', label: 'Glob pattern', type: 'text', placeholder: '*.mp3, *, */' }
+      { key: 'pattern', label: 'Glob pattern', type: 'text', placeholder: 'e.g. *.txt' }
     ],
     renderText(block) {
       // Globs stay unquoted so Bash expands them
-      return String(block.data.pattern || '*').trim();
+      return String(block.data.pattern || '').trim();
     }
   });
 
@@ -77,9 +148,9 @@ window.BlocksCore = (() => {
     label: 'Home ($HOME)',
     color: '#9e6a03',
     isMod: false,
-    defaultData: () => ({ subpath: 'Music' }),
+    defaultData: () => ({ subpath: '' }),
     fields: [
-      { key: 'subpath', label: 'Subpath (optional)', type: 'text', placeholder: 'Music or Downloads' }
+      { key: 'subpath', label: 'Subpath (optional)', type: 'text', placeholder: 'e.g. Music' }
     ],
     renderText(block) {
       const sub = String(block.data.subpath || '').trim().replace(/^\/+/, '');
@@ -93,22 +164,23 @@ window.BlocksCore = (() => {
     label: 'Math $((...))',
     color: '#bf4b8a',
     isMod: false,
-    defaultData: () => ({ left: '10', op: '+', right: '5' }),
+    defaultData: () => ({ left: '', op: '+', right: '' }),
     fields: [
-      { key: 'left', label: 'Left', type: 'text', placeholder: '10 or count' },
+      { key: 'left', label: 'Left', type: 'text', placeholder: 'Value' },
       {
         key: 'op',
         label: 'Operator',
         type: 'select',
         options: ['+', '-', '*', '/', '%', '**']
       },
-      { key: 'right', label: 'Right', type: 'text', placeholder: '5' }
+      { key: 'right', label: 'Right', type: 'text', placeholder: 'Value' }
     ],
     renderText(block) {
-      const l = String(block.data.left || '0').trim();
+      const l = String(block.data.left || '').trim();
       const op = String(block.data.op || '+').trim();
-      const r = String(block.data.right || '0').trim();
-      return `$(( ${l} ${op} ${r} ))`;
+      const r = String(block.data.right || '').trim();
+      if (!l || !r) return '';
+      return `$(( ${l || '0'} ${op} ${r || '0'} ))`;
     }
   });
 
@@ -155,8 +227,8 @@ window.BlocksCore = (() => {
       '#!/usr/bin/env bash',
       'set -u',
       '',
-      command || '# Add blocks on the canvas to generate commands'
-    ].join('\n');
+      command
+    ].filter((line, index) => index < 3 || line).join('\n');
 
     return { command, script, ordered };
   }

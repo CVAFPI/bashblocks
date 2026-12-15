@@ -25,6 +25,7 @@ window.ModLoader = (() => {
       fields: Array.isArray(modDef.fields) ? modDef.fields : [],
       renderText: modDef.renderText
     });
+    window.BashBlockly?.registerModBlock(window.BlocksCore.getBlock(modDef.type));
   }
 
   function executeModScript(jsCode, meta) {
@@ -87,9 +88,9 @@ const blockDef = {
   type: 'mod_echo_quote',
   label: 'Echo Message (Mod)',
   color: '#0e7490',
-  defaultData: () => ({ message: 'All done!' }),
+  defaultData: () => ({ message: '' }),
   fields: [
-    { key: 'message', label: 'Message text', type: 'text', placeholder: 'Enter message' }
+    { key: 'message', label: 'Message text', type: 'text', placeholder: 'Text to print' }
   ],
   renderText(block) {
     const safe = String(block.data.message ?? '').replace(/"/g, '\\\\"');
