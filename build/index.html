@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mod Builder - Bash Blocks</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/pages.css" />
+</head>
+<body class="content-page">
+  <header class="topbar">
+    <a class="brand brand-link" href="../">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span>
+        <strong>Bash Blocks</strong>
+        <small>Visual Bash builder</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Workspace</a>
+      <a href="./" aria-current="page">Mod builder</a>
+      <a href="../info/">Bash guide</a>
+    </nav>
+  </header>
+
+  <main class="page-main">
+    <section class="page-hero">
+      <p class="eyebrow">EXTENSION WORKSHOP</p>
+      <h1>Build a Bash Blocks mod</h1>
+      <p>Create a reusable custom block and download it as a <code>.bshblkmod</code> file. Import it in the workspace when you are ready.</p>
+    </section>
+
+    <div class="builder-layout">
+      <form id="mod-form" class="page-card builder-form">
+        <h2>Block details</h2>
+        <label class="form-field">
+          Mod name
+          <input id="mod-name" required maxlength="60" value="My Bash Block" />
+        </label>
+        <label class="form-field">
+          Block label
+          <input id="block-label" required maxlength="60" value="My command" />
+        </label>
+        <label class="form-field">
+          Block ID
+          <input id="block-id" required maxlength="48" value="my_command" pattern="[a-z][a-z0-9_]*" />
+          <small>Lowercase letters, numbers, and underscores. Starts with a letter.</small>
+        </label>
+        <label class="form-field color-field">
+          Block color
+          <input id="block-color" type="color" value="#0e7490" />
+        </label>
+
+        <div class="field-list-heading">
+          <div>
+            <h3>Text fields</h3>
+            <p>Add values users can edit inside your block.</p>
+          </div>
+          <button id="add-field" type="button">Add field</button>
+        </div>
+        <div id="field-list" class="field-list" aria-live="polite"></div>
+        <p class="form-hint">Use <code>{field_key}</code> in the command template. Values are safely quoted as shell arguments.</p>
+
+        <label class="form-field">
+          Command template
+          <textarea id="command-template" required rows="4" spellcheck="false" placeholder="echo {message}">echo {message}</textarea>
+          <small>Example: <code>echo {message}</code>. Enter Bash syntax you trust; this template becomes the generated block's command.</small>
+        </label>
+        <button class="primary builder-submit" type="submit">Download .bshblkmod</button>
+        <p id="build-status" class="form-status" role="status"></p>
+      </form>
+
+      <section class="page-card preview-card">
+        <div class="preview-heading">
+          <div>
+            <h2>Mod preview</h2>
+            <p>Files packaged into your extension.</p>
+          </div>
+          <span class="file-badge">.bshblkmod</span>
+        </div>
+        <h3>manifest.json</h3>
+        <pre id="manifest-preview" class="code-box"></pre>
+        <h3>block.js</h3>
+        <pre id="script-preview" class="code-box source-preview"></pre>
+        <aside class="notice">
+          <strong>Review before importing</strong>
+          <p>Mods execute JavaScript inside your browser to define their blocks. Only import mods you wrote or trust.</p>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <script src="../js/zip-codec.js"></script>
+  <script src="../js/mod-builder.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bash Guide - Bash Blocks</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/pages.css" />
+</head>
+<body class="content-page">
+  <header class="topbar">
+    <a class="brand brand-link" href="../">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span>
+        <strong>Bash Blocks</strong>
+        <small>Visual Bash builder</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../">Workspace</a>
+      <a href="../build/">Mod builder</a>
+      <a href="./" aria-current="page">Bash guide</a>
+    </nav>
+  </header>
+
+  <main class="page-main info-main">
+    <section class="page-hero">
+      <p class="eyebrow">BASH FIELD GUIDE</p>
+      <h1>Practical Bash reference</h1>
+      <p>Learn the shell basics, common commands, quoting, pipes, scripts, and safer ways to work from a terminal.</p>
+    </section>
+
+    <nav class="guide-toc page-card" aria-label="Guide contents">
+      <a href="#basics">Shell basics</a>
+      <a href="#commands">Common commands</a>
+      <a href="#arguments">Arguments and quoting</a>
+      <a href="#operators">Pipes and redirects</a>
+      <a href="#scripts">Scripts and control flow</a>
+      <a href="#variables">Variables and expansion</a>
+      <a href="#network">Network addresses</a>
+      <a href="#safety">Safety tips</a>
+    </nav>
+
+    <section id="basics" class="page-card guide-section">
+      <h2>Shell basics</h2>
+      <p>Bash is both a command interpreter and a scripting language. A command line usually contains a program followed by arguments. The shell expands variables and patterns, handles quotes and redirections, and then starts the command.</p>
+      <pre class="code-box">command [options] [arguments]</pre>
+      <p>Commands are separated by whitespace. Use <code>man command</code> for a program's manual page, <code>command --help</code> for a short overview, and <code>help</code> for Bash built-ins.</p>
+    </section>
+
+    <section id="commands" class="page-card guide-section">
+      <h2>Common commands</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>What it does</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>pwd</code></td><td>Print current directory</td><td><code>pwd</code></td></tr>
+            <tr><td><code>ls</code></td><td>List files</td><td><code>ls -la</code></td></tr>
+            <tr><td><code>cd</code></td><td>Change directory</td><td><code>cd ~/Documents</code></td></tr>
+            <tr><td><code>mkdir</code></td><td>Create directories</td><td><code>mkdir -p output/logs</code></td></tr>
+            <tr><td><code>cp</code></td><td>Copy files</td><td><code>cp source.txt backup.txt</code></td></tr>
+            <tr><td><code>mv</code></td><td>Move or rename files</td><td><code>mv old.txt new.txt</code></td></tr>
+            <tr><td><code>rm</code></td><td>Remove files</td><td><code>rm -- file.txt</code></td></tr>
+            <tr><td><code>find</code></td><td>Search directory trees</td><td><code>find . -type f -name '*.txt'</code></td></tr>
+            <tr><td><code>grep</code></td><td>Search text</td><td><code>grep -n 'error' app.log</code></td></tr>
+            <tr><td><code>cat</code></td><td>Print or combine files</td><td><code>cat notes.txt</code></td></tr>
+            <tr><td><code>less</code></td><td>Read long output interactively</td><td><code>less app.log</code></td></tr>
+            <tr><td><code>head</code> / <code>tail</code></td><td>Show the start or end of a file</td><td><code>tail -n 20 app.log</code></td></tr>
+            <tr><td><code>sort</code> / <code>uniq</code></td><td>Sort and filter repeated lines</td><td><code>sort names.txt | uniq</code></td></tr>
+            <tr><td><code>curl</code></td><td>Transfer data using a URL</td><td><code>curl -I https://example.com</code></td></tr>
+            <tr><td><code>tar</code></td><td>Create or extract archives</td><td><code>tar -tf archive.tar</code></td></tr>
+            <tr><td><code>git</code></td><td>Manage source control</td><td><code>git status</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="arguments" class="page-card guide-section">
+      <h2>Arguments and quoting</h2>
+      <p>Quotes control how Bash treats whitespace, wildcard characters, and variable expansions.</p>
+      <ul class="guide-list">
+        <li><strong>Single quotes</strong> preserve every character literally: <code>printf '%s\n' 'hello world'</code>.</li>
+        <li><strong>Double quotes</strong> preserve spaces while still expanding variables: <code>echo "$HOME"</code>.</li>
+        <li><strong>Unquoted globs</strong> expand to matching filenames: <code>printf '%s\n' ./*.txt</code>.</li>
+        <li>Use <code>--</code> before a filename when supported to mark the end of options: <code>rm -- "$filename"</code>.</li>
+      </ul>
+      <p>Quote variable expansions by default. For a list of files, use an array rather than building a space-separated string.</p>
+      <pre class="code-box">files=( *.txt )
+for file in "${files[@]}"; do
+  printf '%s\n' "$file"
+done</pre>
+    </section>
+
+    <section id="operators" class="page-card guide-section">
+      <h2>Pipes and redirects</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Syntax</th><th>Meaning</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>|</code></td><td>Send stdout into another command's stdin</td><td><code>ps aux | grep nginx</code></td></tr>
+            <tr><td><code>&gt;</code></td><td>Write stdout, replacing a file</td><td><code>command &gt; output.txt</code></td></tr>
+            <tr><td><code>&gt;&gt;</code></td><td>Append stdout to a file</td><td><code>printf '%s\n' done &gt;&gt; log.txt</code></td></tr>
+            <tr><td><code>2&gt;</code></td><td>Write stderr to a file</td><td><code>command 2&gt; errors.txt</code></td></tr>
+            <tr><td><code>&amp;&gt;</code></td><td>Write stdout and stderr to a file</td><td><code>command &amp;&gt; output.txt</code></td></tr>
+            <tr><td><code>&amp;&amp;</code></td><td>Run the next command on success</td><td><code>mkdir output &amp;&amp; cd output</code></td></tr>
+            <tr><td><code>||</code></td><td>Run the next command on failure</td><td><code>test -f config || echo 'missing'</code></td></tr>
+            <tr><td><code>;</code></td><td>Run the next command regardless of status</td><td><code>date; pwd</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="scripts" class="page-card guide-section">
+      <h2>Scripts and control flow</h2>
+      <p>A script is a text file containing commands. A Bash shebang selects the interpreter; <code>set -u</code> reports use of unset variables. Make a script executable with <code>chmod +x script.sh</code>, or run it with <code>bash script.sh</code>.</p>
+      <pre class="code-box">#!/usr/bin/env bash
+set -u
+
+if [[ -f "$1" ]]; then
+  printf 'Found: %s\n' "$1"
+else
+  printf 'Not found\n' >&amp;2
+  exit 1
+fi</pre>
+      <h3>Loops and functions</h3>
+      <pre class="code-box">for file in ./*.txt; do
+  [[ -e "$file" ]] || continue
+  printf '%s\n' "$file"
+done
+
+greet() {
+  printf 'Hello, %s\n' "$1"
+}
+greet 'Bash user'</pre>
+      <p>Use <code>[[ ... ]]</code> for Bash tests, <code>$(( ... ))</code> for integer arithmetic, and <code>case</code> when selecting among several patterns.</p>
+    </section>
+
+    <section id="variables" class="page-card guide-section">
+      <h2>Variables and expansion</h2>
+      <pre class="code-box">name='Bash'
+printf 'Hello, %s\n' "$name"
+printf 'Home: %s\n' "$HOME"
+printf 'First argument: %s\n' "${1-}"</pre>
+      <p>Assign without spaces around <code>=</code>. Use <code>export NAME=value</code> to pass a variable to child processes. Prefer <code>$(command)</code> for command substitution; backticks are harder to nest.</p>
+      <ul class="guide-list">
+        <li><code>$#</code> is the number of positional arguments.</li>
+        <li><code>$1</code>, <code>$2</code>, ... are positional arguments.</li>
+        <li><code>"$@"</code> expands to the original arguments as separate words.</li>
+        <li><code>$?</code> is the last command's exit status (zero means success by convention).</li>
+      </ul>
+    </section>
+
+    <section id="network" class="page-card guide-section">
+      <h2>Network addresses</h2>
+      <p>An IPv4 address has four decimal octets separated by dots. Each octet is from 0 to 255, for example <code>192.168.1.25</code>. A port is a separate number from 0 to 65535; common application ports include 22 (SSH), 53 (DNS), 80 (HTTP), and 443 (HTTPS).</p>
+      <p>Use <code>ip address</code> or <code>ip addr</code> to inspect local interfaces, <code>ip route</code> to inspect routes, and <code>ss -tuln</code> to list listening sockets. Use <code>dig example.com</code> to query DNS when installed.</p>
+      <p>Private IPv4 ranges commonly include <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, and <code>192.168.0.0/16</code>. An address alone does not identify a service; the port and network context matter too.</p>
+    </section>
+
+    <section id="safety" class="page-card guide-section">
+      <h2>Safety tips</h2>
+      <ul class="guide-list">
+        <li>Understand a command before running it, especially <code>rm</code>, permission changes, and commands run with elevated privileges.</li>
+        <li>Preview file matches before deleting or changing many files. Quoting does not make a destructive command reversible.</li>
+        <li>Do not paste commands from sources you do not trust. Be cautious with downloaded scripts piped directly to a shell.</li>
+        <li>Use explicit paths and quote variables to avoid unexpected word splitting and wildcard expansion.</li>
+        <li>Back up important data before bulk edits or filesystem operations.</li>
+      </ul>
+      <p class="guide-callout">Bash commands vary across Linux, macOS, and other Unix-like systems. Check your local manual pages for platform-specific options.</p>
+    </section>
+
+    <footer class="page-footer">
+      <a href="../">Open the visual Bash workspace</a>
+      <a href="../build/">Create a custom block mod</a>
+    </footer>
+  </main>
+</body>
+</html>

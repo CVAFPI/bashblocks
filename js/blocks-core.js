@@ -62,6 +62,36 @@ window.BlocksCore = (() => {
   });
 
   registerBlock({
+    type: 'variable',
+    label: 'Shell Variable',
+    color: '#59636e',
+    isMod: false,
+    defaultData: () => ({ name: '' }),
+    fields: [
+      { key: 'name', label: 'Variable name', type: 'text', placeholder: 'e.g. HOME' }
+    ],
+    renderText(block) {
+      const name = String(block.data.name || '').trim();
+      return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name) ? `"$${name}"` : '';
+    }
+  });
+
+  registerBlock({
+    type: 'number',
+    label: 'Number',
+    color: '#59636e',
+    isMod: false,
+    defaultData: () => ({ value: '' }),
+    fields: [
+      { key: 'value', label: 'Number', type: 'text', placeholder: 'e.g. 42' }
+    ],
+    renderText(block) {
+      const value = String(block.data.value ?? '').trim();
+      return /^-?\d+(?:\.\d+)?$/.test(value) ? value : '';
+    }
+  });
+
+  registerBlock({
     type: 'ipv4',
     label: 'IPv4 Address',
     color: '#0e7490',

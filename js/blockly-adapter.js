@@ -3,6 +3,8 @@ window.BashBlockly = (() => {
   const coreTypes = {
     command: 'bash_command',
     text: 'bash_value_text',
+    variable: 'bash_value_variable',
+    number: 'bash_value_number',
     ipv4: 'bash_value_ipv4',
     octet: 'bash_value_octet',
     port: 'bash_value_port',
@@ -14,6 +16,8 @@ window.BashBlockly = (() => {
   };
   const valueTypes = new Set([
     'bash_value_text',
+    'bash_value_variable',
+    'bash_value_number',
     'bash_value_ipv4',
     'bash_value_octet',
     'bash_value_port',
@@ -34,22 +38,22 @@ window.BashBlockly = (() => {
     {
       name: 'Everyday',
       colour: '#1f6feb',
-      commands: ['echo', 'printf', 'pwd', 'cd', 'ls', 'clear', 'history', 'date', 'whoami']
+      commands: ['echo', 'printf', 'pwd', 'cd', 'ls', 'clear', 'history', 'date', 'whoami', 'sleep', 'seq', 'yes']
     },
     {
       name: 'Files & Folders',
       colour: '#238636',
-      commands: ['mkdir', 'rmdir', 'touch', 'cp', 'mv', 'rm', 'ln', 'readlink', 'stat', 'file', 'chmod', 'chown', 'df', 'du']
+      commands: ['mkdir', 'rmdir', 'touch', 'cp', 'mv', 'rm', 'ln', 'readlink', 'realpath', 'basename', 'dirname', 'stat', 'file', 'chmod', 'chown', 'df', 'du']
     },
     {
       name: 'Text & Search',
       colour: '#8957e5',
-      commands: ['cat', 'less', 'head', 'tail', 'grep', 'find', 'sort', 'uniq', 'wc', 'cut', 'tr', 'sed', 'awk', 'xargs']
+      commands: ['cat', 'less', 'head', 'tail', 'grep', 'find', 'sort', 'uniq', 'wc', 'cut', 'tr', 'sed', 'awk', 'xargs', 'tee', 'diff', 'cmp']
     },
     {
       name: 'System & Processes',
       colour: '#9e6a03',
-      commands: ['ps', 'top', 'kill', 'free', 'uname', 'uptime', 'id', 'env', 'printenv', 'which', 'type', 'test']
+      commands: ['ps', 'top', 'kill', 'free', 'uname', 'uptime', 'id', 'env', 'printenv', 'which', 'type', 'test', 'timeout', 'time', 'command']
     },
     {
       name: 'Shell Built-ins',
@@ -71,6 +75,9 @@ window.BashBlockly = (() => {
   const commandHelp = {
     echo: 'Print text to the terminal.',
     printf: 'Print formatted text without relying on echo-specific behavior.',
+    sleep: 'Pause for a specified amount of time.',
+    seq: 'Print a sequence of numbers.',
+    yes: 'Repeatedly print a string until stopped.',
     pwd: 'Print the current working directory.',
     cd: 'Change the current working directory.',
     ls: 'List files and folders.',
@@ -86,6 +93,9 @@ window.BashBlockly = (() => {
     rm: 'Remove files or directories.',
     ln: 'Create a hard link or symbolic link.',
     readlink: 'Print the target of a symbolic link.',
+    realpath: 'Print a canonical path.',
+    basename: 'Print the final component of a path.',
+    dirname: 'Print the directory component of a path.',
     stat: 'Show file or filesystem status.',
     file: 'Identify a file by inspecting its contents.',
     chmod: 'Change file permission bits.',
@@ -106,6 +116,9 @@ window.BashBlockly = (() => {
     sed: 'Edit or transform text streams.',
     awk: 'Process text by fields and patterns.',
     xargs: 'Build command arguments from standard input.',
+    tee: 'Write input to both a file and standard output.',
+    diff: 'Compare files line by line.',
+    cmp: 'Compare files byte by byte.',
     ps: 'Show running processes.',
     top: 'Monitor processes and system activity interactively.',
     kill: 'Send a signal to a process.',
@@ -118,6 +131,9 @@ window.BashBlockly = (() => {
     which: 'Locate a command in the executable search path.',
     type: 'Describe how the shell interprets a command name.',
     test: 'Evaluate a file, string, or numeric condition.',
+    timeout: 'Run a command with a time limit.',
+    time: 'Measure how long a command takes.',
+    command: 'Run a command while bypassing shell functions with the same name.',
     read: 'Read a line from standard input into shell variables.',
     export: 'Set or export a shell variable for child processes.',
     source: 'Run a file in the current shell.',
@@ -159,6 +175,8 @@ window.BashBlockly = (() => {
   const blockHelp = {
     bash_argument: 'Add one connected value to a command\'s arguments.',
     bash_value_text: 'Add text or a flag as a safely quoted shell argument.',
+    bash_value_variable: 'Expand a valid shell variable name as an argument.',
+    bash_value_number: 'Add an unquoted integer or decimal number.',
     bash_value_ipv4: 'Build an IPv4 address from four validated 0–255 octets.',
     bash_value_octet: 'A single IPv4 address octet from 0 to 255.',
     bash_value_port: 'A TCP/UDP port number from 0 to 65535.',
@@ -244,7 +262,7 @@ window.BashBlockly = (() => {
         this.setPreviousStatement(true);
         this.setNextStatement(true);
         this.setColour('#b62324');
-        this.setTooltip(blockHelp.bash_and_then);
+        this.setTooltip(blockHelp.bash_operator);
       }
     };
 
@@ -268,6 +286,32 @@ window.BashBlockly = (() => {
         this.setOutput(true, 'BASH_VALUE');
         this.setColour('#46566b');
         this.setTooltip('A safely quoted text value or command flag.');
+      }
+    };
+
+    Blockly.Blocks.bash_value_variable = {
+      init() {
+        this.appendDummyInput()
+          .appendField('variable $')
+          .appendField(new Blockly.FieldTextInput('', (value) => (
+            value === '' || /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(value) ? value : null
+          )), 'NAME');
+        this.setOutput(true, 'BASH_VALUE');
+        this.setColour('#59636e');
+        this.setTooltip(blockHelp.bash_value_variable);
+      }
+    };
+
+    Blockly.Blocks.bash_value_number = {
+      init() {
+        this.appendDummyInput()
+          .appendField('number')
+          .appendField(new Blockly.FieldTextInput('', (value) => (
+            value === '' || /^-?\d+(?:\.\d+)?$/.test(value) ? value : null
+          )), 'VALUE');
+        this.setOutput(true, 'BASH_VALUE');
+        this.setColour('#59636e');
+        this.setTooltip(blockHelp.bash_value_number);
       }
     };
 
@@ -325,7 +369,7 @@ window.BashBlockly = (() => {
         this.setPreviousStatement(true);
         this.setNextStatement(true);
         this.setColour('#b62324');
-        this.setTooltip(blockHelp.bash_operator);
+        this.setTooltip(blockHelp.bash_and_then);
       }
     };
   }
@@ -365,6 +409,8 @@ window.BashBlockly = (() => {
     const argumentBlocks = [
       ['bash_argument', 'Argument connector', 'argument'],
       [coreTypes.text, 'Text or flag', 'text flag string argument'],
+      [coreTypes.variable, 'Shell variable', 'variable $VAR environment'],
+      [coreTypes.number, 'Number', 'number integer decimal'],
       [coreTypes.directory, 'Directory path', 'directory folder path'],
       [coreTypes.glob, 'Glob pattern', 'glob wildcard pattern'],
       [coreTypes.home, 'Home path', 'home user path'],
@@ -625,6 +671,8 @@ window.BashBlockly = (() => {
     const def = window.BlocksCore.getBlock(defType);
     const keys = {
       bash_value_text: { text: 'TEXT' },
+      bash_value_variable: { name: 'NAME' },
+      bash_value_number: { value: 'VALUE' },
       bash_value_ipv4: {
         octet1: 'OCTET_1',
         octet2: 'OCTET_2',
@@ -749,6 +797,8 @@ window.BashBlockly = (() => {
         const value = workspace.newBlock(blockType);
         const fieldMap = {
           text: { text: 'TEXT' },
+          variable: { name: 'NAME' },
+          number: { value: 'VALUE' },
           ipv4: {
             octet1: 'OCTET_1',
             octet2: 'OCTET_2',

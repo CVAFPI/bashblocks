@@ -57,6 +57,27 @@ body[data-theme="midnight"] {
   border-bottom: 1px solid var(--border);
 }
 
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.site-nav a {
+  padding: 8px 10px;
+  color: var(--muted);
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -215,20 +236,30 @@ button.danger {
   color: var(--text);
   background-color: var(--panel);
   border-right: 1px solid var(--border);
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 
 .blocklyToolboxDiv .blocklyToolboxContents {
   box-sizing: border-box;
-  padding-top: 54px;
+  position: absolute !important;
+  top: 66px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0 0 8px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
 .blocklyToolboxSearch {
   position: absolute;
-  z-index: 20;
+  z-index: 40;
   top: 0;
   left: 0;
   width: 100%;
+  min-height: 66px;
   padding: 9px 10px 8px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
@@ -533,6 +564,15 @@ button.danger {
 @media (max-width: 680px) {
   .topbar {
     align-items: flex-start;
+  }
+
+  .site-nav {
+    width: 100%;
+    order: 2;
+  }
+
+  .actions {
+    order: 3;
   }
 
   .brand p {
