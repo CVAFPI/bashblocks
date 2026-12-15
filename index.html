@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bash Blocks Builder (.bshblk / .bshblkmod)</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Bash Blocks</h1>
+    <div class="actions">
+      <button id="btn-export-sh" type="button">Copy / Download .sh</button>
+      <button id="btn-save-bshblk" type="button" class="primary">Save .bshblk</button>
+      <label class="file-btn">
+        Open .bshblk
+        <input id="input-open-bshblk" type="file" accept=".bshblk,.zip" hidden />
+      </label>
+      <label class="file-btn">
+        Import .bshblkmod
+        <input id="input-import-mod" type="file" accept=".bshblkmod,.zip" multiple hidden />
+      </label>
+      <button id="btn-sample-mod" type="button">Download Sample .bshblkmod</button>
+      <button id="btn-clear" type="button" class="danger">Clear</button>
+    </div>
+  </header>
+
+  <main class="workspace-grid">
+    <aside class="palette">
+      <h2>Core Blocks</h2>
+      <div id="core-palette" class="palette-list"></div>
+
+      <h2>Imported Mod Blocks</h2>
+      <div id="mod-palette" class="palette-list">
+        <p class="muted">No .bshblkmod loaded yet.</p>
+      </div>
+    </aside>
+
+    <section class="canvas-pane">
+      <div class="canvas-header">
+        <span>Canvas (drag blocks to position; order top-to-bottom / left-to-right builds output)</span>
+        <span id="status-msg" class="status">Ready</span>
+      </div>
+      <div id="canvas" class="canvas" aria-label="Block canvas"></div>
+    </section>
+
+    <aside class="output-pane">
+      <div class="output-block">
+        <div class="output-title">
+          <h2>Generated Bash Command</h2>
+          <button id="btn-copy-cmd" type="button">Copy</button>
+        </div>
+        <pre id="out-command" class="code-box"></pre>
+      </div>
+
+      <div class="output-block">
+        <div class="output-title">
+          <h2>Script (.sh)</h2>
+          <button id="btn-dl-sh" type="button">Download .sh</button>
+        </div>
+        <pre id="out-script" class="code-box"></pre>
+      </div>
+
+      <div class="output-block">
+        <h2>Loaded Mods &amp; Manifest Preview</h2>
+        <pre id="out-manifest" class="code-box small"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script src="js/zip-codec.js"></script>
+  <script src="js/blocks-core.js"></script>
+  <script src="js/mod-loader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
